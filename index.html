@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light only">
+    <title>İyi ki Doğdun!</title>
+    <style>
+        /* --- PERFORMANS AYARLARI --- */
+        * { box-sizing: border-box; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #4a0e24, #751e3f, #a32e56);
+            background-attachment: fixed;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh; 
+            color: white;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #scene {
+            position: relative; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: flex-end; 
+            padding-bottom: 80px;
+        }
+
+        /* --- DÜŞEN KONFETİLER --- */
+        .confetti {
+            position: absolute; 
+            width: 10px; height: 10px;
+            /* Mobilde performansı artırmak için clip-path yerine border-radius kullanımı denenebilir ama yıldız istendiği için bu kalıyor */
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            background-color: #f0f; 
+            animation: fall linear infinite;
+            z-index: 1; 
+            will-change: transform; /* Performans artırıcı */
+        }
+        @keyframes fall { 
+            to { transform: translateY(120vh) rotate(720deg); } 
+        }
+
+        /* --- PASTA --- */
+        #cake-container {
+            position: relative; 
+            width: 300px; 
+            max-width: 80vw;
+            height: auto; 
+            cursor: pointer; 
+            z-index: 10; 
+            display: flex; flex-direction: column; align-items: center;
+            margin-bottom: 20px; 
+            transition: transform 1s, opacity 1s;
+            will-change: transform, opacity;
+        }
+        #cake-container:active { transform: scale(0.95); }
+
+        /* Katmanlar */
+        .tier {
+            position: relative;
+            background: repeating-linear-gradient(90deg, #ff9eb5, #ff9eb5 20px, #ff8da7 20px, #ff8da7 30px);
+            border-radius: 10px; 
+            /* Gölgeleri biraz azalttık */
+            box-shadow: inset 0 -5px 5px rgba(0,0,0,0.1), 0 5px 10px rgba(0,0,0,0.2);
+            display: flex; justify-content: center;
+        }
+        .tier::before {
+            content: ''; position: absolute; top: -2px; left: -1%; width: 102%; height: 25px;
+            background: #fff0f5; border-radius: 15px 15px 30px 30px; 
+            z-index: 1;
+        }
+        .deco-dots { position: absolute; bottom: -5px; width: 100%; display: flex; justify-content: space-evenly; z-index: 2; }
+        .dot { width: 10px; height: 10px; background: #fff0f5; border-radius: 50%; }
+        
+        .tier-top { width: 160px; height: 60px; z-index: 3; border-radius: 15px 15px 5px 5px; }
+        .tier-middle { width: 220px; height: 70px; z-index: 2; margin-top: -10px; }
+        .tier-bottom { width: 280px; height: 80px; z-index: 1; margin-top: -10px; border-radius: 5px 5px 15px 15px; }
+        .plate { position: absolute; bottom: -15px; width: 320px; height: 15px; background: #f0f0f0; border-radius: 10px; box-shadow: 0 5px 10px rgba(0,0,0,0.2); z-index: 0; }
+
+        /* Mumlar */
+        .candle {
+            width: 10px; height: 40px;
+            background: repeating-linear-gradient(45deg, #fff, #fff 5px, #ff6b81 5px, #ff6b81 10px);
+            position: relative; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+        }
+        .flame {
+            width: 14px; height: 24px;
+            background: linear-gradient(to bottom, #ffeb3b, #ff9800);
+            border-radius: 50% 50% 20% 20%; position: absolute; top: -20px; left: -2px;
+            /* Gölgeyi azalttık */
+            box-shadow: 0 0 10px #ffeb3b; 
+            animation: flicker 0.5s infinite alternate;
+            opacity: 1; transition: opacity 0.2s, transform 0.2s; 
+            will-change: transform, opacity;
+        }
+        .flame.extinguished { opacity: 0 !important; animation: none; }
+        @keyframes flicker { from { transform: scale(1); } to { transform: scale(1.2); } }
+
+        .candles-top-container { position: absolute; top: -35px; left: 0; width: 100%; display: flex; justify-content: center; gap: 10px; z-index: 5; }
+        .side-candle { position: absolute; z-index: 20; }
+        .pos-mid-left { top: 22px; left: 47px; } .pos-mid-right { top: 22px; right: 47px; }
+        .pos-bot-left { top: 85px; left: 17px; } .pos-bot-right { top: 85px; right: 17px; }
+
+        /* --- MELEK --- */
+        #angel-container {
+            position: fixed; top: 20%; left: 120%; transform: translate(-50%, -50%);
+            width: 250px; 
+            height: auto; z-index: 1000;
+            display: flex; justify-content: center; align-items: center; pointer-events: none;
+            /* Transition süresi optimized */
+            transition: left 0.05s linear, top 0.05s linear; 
+            will-change: left, top;
+        }
+        /* Drop-shadow telefonda çok kasar, onu kaldırdık veya azalttık */
+        #angel-container img { width: 100%; height: auto; filter: drop-shadow(0 0 5px white); }
+
+        /* --- TOZ PARTİKÜLLERİ --- */
+        .magic-dust {
+            position: fixed; width: 14px; height: 14px; background: #ffd700; 
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            z-index: 999; pointer-events: none; 
+            /* Drop shadow kaldırıldı - performans artışı */
+            /* filter: drop-shadow(0 0 2px #fff); */
+            will-change: transform, opacity;
+        }
+        @keyframes fallDustShort {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(150px) rotate(180deg); opacity: 0; }
+        }
+
+        /* --- HEDİYE KUTUSU --- */
+        #gift-box-img {
+            position: absolute; 
+            bottom: -700px; 
+            width: 90%; max-width: 400px; 
+            height: auto; z-index: 30;
+            cursor: pointer; transition: bottom 2s ease-out; 
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3));
+            will-change: bottom;
+        }
+
+        /* --- MESAJ KUTUSU --- */
+        #message-container {
+            position: absolute; 
+            top: 50%; left: 50%; 
+            transform: translate(-50%, -50%) scale(0);
+            background: white; color: #d63031; 
+            padding: 30px; 
+            border-radius: 20px;
+            text-align: center; z-index: 100; box-shadow: 0 0 30px rgba(255, 105, 180, 0.6);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            width: 90%; 
+            max-width: 400px;
+            will-change: transform;
+        }
+        h1 { margin: 0; font-size: 2rem; margin-bottom: 10px; } 
+        p { font-size: 1.2rem; color: #333; line-height: 1.4; }
+
+        .click-hint {
+            margin-top: 20px; font-size: 14px; color: gold; text-shadow: 0 0 5px black;
+            opacity: 0.9; animation: pulse 2s infinite; pointer-events: none;
+        }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+    </style>
+</head>
+<body>
+
+    <div id="confetti-container"></div>
+
+    <div id="scene">
+        <div id="angel-container">
+            <img id="angel-img" src="angel.png" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2821/2821012.png'" alt="Melek">
+        </div>
+
+        <div id="cake-container" onclick="handleCakeClick()">
+            <div class="candle side-candle pos-mid-left"><div class="flame lit" data-health="20"></div></div>
+            <div class="candle side-candle pos-mid-right"><div class="flame lit" data-health="20"></div></div>
+            <div class="candle side-candle pos-bot-left"><div class="flame lit" data-health="20"></div></div>
+            <div class="candle side-candle pos-bot-right"><div class="flame lit" data-health="20"></div></div>
+            <div class="tier tier-top">
+                <div class="candles-top-container">
+                    <div class="candle"><div class="flame lit" data-health="20"></div></div>
+                    <div class="candle"><div class="flame lit" data-health="20"></div></div>
+                    <div class="candle"><div class="flame lit" data-health="20"></div></div>
+                    <div class="candle"><div class="flame lit" data-health="20"></div></div>
+                    <div class="candle"><div class="flame lit" data-health="20"></div></div>
+                </div>
+                <div class="deco-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+            </div>
+            <div class="tier tier-middle">
+                <div class="deco-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+            </div>
+            <div class="tier tier-bottom"></div>
+            <div class="plate"></div>
+            <div class="click-hint">Rümeysa Baskın hanım<br>pastaya 2 kere tıklayınız</div>
+        </div>
+
+        <img id="gift-box-img" src="gift.png" onerror="this.src='https://cdn-icons-png.flaticon.com/512/4213/4213653.png'" alt="Hediye Kutusu" onclick="openGift()">
+
+        <div id="message-container">
+            <h1>İyi ki doğdun<br>Spiker Hanım</h1>
+            <p>Yeni yaşında her şey istediğin gibi olsun</p>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. OPTİMİZE EDİLMİŞ KONFETİLER ---
+        function createConfetti() {
+            const colors = ['#f1c40f', '#e74c3c', '#8e44ad', '#3498db', '#2ecc71'];
+            const container = document.getElementById('confetti-container');
+            
+            // OPTİMİZASYON: Ekrana göre konfeti sayısı
+            // Mobil ise 30, Bilgisayar ise 60 adet (Önceki 80 idi)
+            const count = window.innerWidth < 600 ? 30 : 60; 
+            
+            for (let i = 0; i < count; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = -Math.random() * 20 + '%';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = (Math.random() * 4 + 3) + 's'; 
+                confetti.style.opacity = Math.random();
+                container.appendChild(confetti);
+            }
+        }
+        createConfetti();
+
+        let clickCount = 0;
+        let gameActive = false;
+        let controlEnabled = false;
+        const angelContainer = document.getElementById('angel-container');
+        const angelImg = document.getElementById('angel-img');
+
+        function handleCakeClick() {
+            if (gameActive) return;
+            clickCount++;
+            const cake = document.getElementById('cake-container');
+            cake.style.transform = "scale(0.95)";
+            setTimeout(() => { cake.style.transform = "scale(1)"; }, 100);
+
+            if (clickCount === 2) {
+                startGame();
+            }
+        }
+
+        function startGame() {
+            gameActive = true;
+            document.querySelector('.click-hint').style.display = 'none';
+            angelContainer.style.left = "50%"; 
+            
+            setTimeout(() => {
+                controlEnabled = true;
+                // Touch event için 'passive: false' önemli
+                document.addEventListener('mousemove', moveAngel);
+                document.addEventListener('touchmove', moveAngelTouch, {passive: false});
+                
+                // OPTİMİZASYON: Sıklığı düşürdük (30ms -> 60ms)
+                // Daha az işlemci harcar
+                setInterval(spawnDustParticle, 60);
+                setInterval(checkCollisions, 60);
+            }, 1500);
+        }
+
+        function moveAngel(e) {
+            if (!controlEnabled) return;
+            angelContainer.style.left = e.clientX + 'px';
+            angelContainer.style.top = e.clientY + 'px';
+        }
+
+        function moveAngelTouch(e) {
+            if (!controlEnabled) return;
+            e.preventDefault(); 
+            const touch = e.touches[0];
+            angelContainer.style.left = touch.clientX + 'px';
+            angelContainer.style.top = touch.clientY + 'px';
+        }
+
+        function spawnDustParticle() {
+            if (!gameActive || !controlEnabled) return;
+            const rect = angelImg.getBoundingClientRect();
+            const wandX = rect.left + rect.width * 0.7;
+            const wandY = rect.top + rect.height * 0.6;
+            
+            let dust = document.createElement('div');
+            dust.classList.add('magic-dust');
+            dust.style.left = (wandX + (Math.random()*30 - 15)) + 'px';
+            dust.style.top = (wandY + (Math.random()*30 - 15)) + 'px';
+            
+            // OPTİMİZASYON: Tozun ömrünü kısalttık (0.8s -> 0.6s)
+            dust.style.animation = `fallDustShort 0.6s linear forwards`;
+            document.body.appendChild(dust);
+            
+            // Daha çabuk temizle
+            setTimeout(() => { dust.remove(); }, 600);
+        }
+
+        function checkCollisions() {
+            if (!gameActive || !controlEnabled) return;
+            const dusts = document.querySelectorAll('.magic-dust');
+            const litFlames = document.querySelectorAll('.flame.lit');
+
+            if (litFlames.length === 0) {
+                finishGame();
+                return;
+            }
+
+            // OPTİMİZASYON: Döngü içinde en basit çarpışma mantığı
+            dusts.forEach(dust => {
+                const dustRect = dust.getBoundingClientRect();
+                litFlames.forEach(flame => {
+                    const flameRect = flame.getBoundingClientRect();
+                    
+                    if (dustRect.left < flameRect.right && 
+                        dustRect.right > flameRect.left && 
+                        dustRect.top < flameRect.bottom && 
+                        dustRect.bottom > flameRect.top) {
+                        
+                        let health = parseInt(flame.getAttribute('data-health'));
+                        if (health > 0) {
+                            health--; 
+                            flame.setAttribute('data-health', health);
+                            let scale = 0.5 + (health / 40); 
+                            let opacity = 0.3 + (health / 30);
+                            flame.style.transform = `scale(${scale})`;
+                            flame.style.opacity = opacity;
+                            dust.remove();
+                        } else {
+                            flame.classList.remove('lit');
+                            flame.classList.add('extinguished');
+                        }
+                    }
+                });
+            });
+        }
+
+        function finishGame() {
+            gameActive = false;
+            controlEnabled = false;
+            document.removeEventListener('mousemove', moveAngel);
+            document.removeEventListener('touchmove', moveAngelTouch);
+            
+            angelContainer.style.transition = "top 2s ease-in-out";
+            angelContainer.style.top = "-600px";
+            
+            const cakeContainer = document.getElementById('cake-container');
+            cakeContainer.style.transform = "translateY(800px)"; 
+            cakeContainer.style.opacity = "0";
+
+            setTimeout(() => {
+                const giftBox = document.getElementById('gift-box-img');
+                giftBox.style.bottom = "15%";
+                createConfetti();
+            }, 1000);
+        }
+
+        function openGift() {
+            const msg = document.getElementById('message-container');
+            msg.style.transform = "translate(-50%, -50%) scale(1)";
+            document.getElementById('gift-box-img').style.display = "none";
+            createConfetti();
+        }
+    </script>
+</body>
+</html>
